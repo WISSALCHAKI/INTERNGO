@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+streamlit
+requests
+pandas
+plotly
+python-multipart
+pydantic
+pypdf
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt<4.1
+python-dotenv
+email-validator
+folium
+streamlit-folium

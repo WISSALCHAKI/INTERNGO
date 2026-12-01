@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: interngo-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /tmp/interngo.db
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b

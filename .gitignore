@@ -1,0 +1,22 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python et environnements locaux
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Bases personnelles; seule la base seed nettoyée est partagée
+database/*.db
+!database/plateforme_opportunites_maroc_seed.db
+
+# Fichiers locaux de génération et IDE
+.intern_go_pptx_build/
+.vscode/
+.idea/
+*.log
