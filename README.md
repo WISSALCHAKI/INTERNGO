@@ -53,7 +53,7 @@ Le déploiement utilise **FastAPI Cloud Hobby** pour l’API et **Streamlit Comm
 2. Créez une application depuis GitHub et sélectionnez `WISSALCHAKI/INTERNGO`, branche `main`, dossier racine du dépôt.
 3. Si GitHub demande d’installer l’application FastAPI Cloud, limitez son accès au dépôt `INTERNGO`.
 4. FastAPI Cloud utilise `pyproject.toml` pour trouver l’application `backend.main:app` et ses dépendances.
-5. Dans les variables de l’application, ajoutez `DATABASE_PATH=/tmp/interngo.db` et un `SECRET_KEY` long en activant l’option **Secret**.
+5. Créez une base PostgreSQL gratuite sur [Supabase](https://supabase.com/), ouvrez **Connect**, choisissez **Session pooler**, puis copiez l’URL fournie. Dans les variables de FastAPI Cloud, ajoutez cette URL sous `DATABASE_URL` en l’enregistrant comme **Secret**, puis ajoutez un `SECRET_KEY` long également marqué **Secret**. N’ajoutez pas `DATABASE_PATH` lorsque `DATABASE_URL` est renseignée.
 6. Ajoutez `GROQ_API_KEY` comme secret uniquement si vous souhaitez activer l’analyse générative.
 7. Attendez que le déploiement se termine, puis vérifiez l’adresse de l’API et son chemin `/docs`.
 
@@ -69,16 +69,17 @@ API_URL = "https://<adresse-de-ton-api>.fastapicloud.dev"
 
 4. Déployez l’application et vérifiez l’inscription, la recherche, le tableau de bord et l’analyse locale.
 
-### Limites de démonstration
+### Persistance et limites de l’offre gratuite
 
-Les deux services gratuits peuvent mettre l’application en veille ou imposer des quotas. Le chemin SQLite configuré est temporaire : comptes, favoris et candidatures peuvent être réinitialisés lors d’un redémarrage ou d’un nouveau déploiement. Les entreprises et les offres de démonstration sont rechargées depuis la base seed. Pour une conservation durable, il faudra une base de données hébergée avec stockage persistant.
+Les comptes, favoris et candidatures sont conservés dans PostgreSQL après le redémarrage ou le redéploiement de l’API. Les entreprises et offres de démonstration sont chargées automatiquement une seule fois, à la création d’une base vide. Une base Supabase gratuite peut être mise en pause après une semaine d’activité insuffisante; ses données et sa configuration restent restaurables pendant un an. Il faudra alors reprendre le projet depuis le tableau de bord Supabase. Les services gratuits peuvent aussi appliquer des quotas.
 
 ## Configuration
 
 | Variable | Service | Rôle |
 |---|---|---|
 | `SECRET_KEY` | FastAPI Cloud | Signature des jetons d’authentification; à enregistrer comme secret. |
-| `DATABASE_PATH` | FastAPI Cloud | Chemin de la base SQLite; utiliser `/tmp/interngo.db` en démonstration. |
+| `DATABASE_URL` | FastAPI Cloud | URL PostgreSQL Supabase à enregistrer comme secret; nécessaire pour conserver les données en production. |
+| `DATABASE_PATH` | Local uniquement | Chemin SQLite facultatif si `DATABASE_URL` n’est pas renseignée. |
 | `API_URL` | Streamlit Cloud | URL publique du backend FastAPI. |
 | `GROQ_API_KEY` | FastAPI Cloud, facultative | Active les conseils génératifs Groq. |
 | `GROQ_MODEL` | FastAPI Cloud, facultative | Modèle utilisé pour l’analyse générative. |

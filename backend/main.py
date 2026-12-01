@@ -1,3 +1,4 @@
+import sqlite3
 import uuid
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
@@ -26,7 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import func, or_
 
-from backend.database import Base, engine, get_db
+from backend.database import Base, SEED_DB_PATH, USING_POSTGRES, engine, get_db
 from backend.models import Entreprise, Offre
 
 from backend.dependencies import get_current_user
@@ -42,9 +43,36 @@ app = FastAPI(
 
 @app.on_event("startup")
 def initialiser_base_de_donnees():
-    # La base seed fournit les entreprises et les offres; les tables du compte
-    # utilisateur sont créées ici au premier démarrage.
     Base.metadata.create_all(bind=engine)
+    if not USING_POSTGRES or not SEED_DB_PATH.exists():
+        return
+
+    # Sur une base PostgreSQL neuve, charger les données de démonstration sans
+    # toucher aux comptes, favoris ou candidatures déjà enregistrés.
+    from backend.database import SessionLocal
+
+    db = SessionLocal()
+    try:
+        if db.query(Entreprise).first() is not None:
+            return
+        with sqlite3.connect(SEED_DB_PATH) as source:
+            source.row_factory = sqlite3.Row
+            for model in (Entreprise, Offre):
+                table = model.__tablename__
+                rows = [dict(row) for row in source.execute(f'SELECT * FROM "{table}"')]
+                allowed = {column.name for column in model.__table__.columns}
+                mappings = [
+                    {key: value for key, value in row.items() if key in allowed}
+                    for row in rows
+                ]
+                if mappings:
+                    db.bulk_insert_mappings(model, mappings)
+                    db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 # Autoriser la communication avec Streamlit
 app.add_middleware(

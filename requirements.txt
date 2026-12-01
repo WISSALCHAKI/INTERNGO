@@ -1,6 +1,7 @@
 fastapi[standard]
 uvicorn[standard]
 sqlalchemy
+psycopg[binary]
 streamlit
 requests
 pandas
