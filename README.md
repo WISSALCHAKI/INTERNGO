@@ -13,10 +13,10 @@ InternGo est une plateforme de démonstration pour explorer les entreprises et l
 
 ## Architecture
 
-- **Frontend :** Streamlit (`frontend/app.py`).
-- **Backend :** API REST FastAPI (`backend/main.py`), documentation interactive sur `/docs`.
-- **Données :** SQLite avec une base seed de démonstration (entreprises et offres). Les comptes sont créés dans la base d’exécution.
-- **Analyse IA :** Groq Cloud est facultatif; sans clé, l’analyse locale reste disponible.
+- **Interface :** Streamlit (`frontend/app.py`).
+- **API :** FastAPI (`backend/main.py`), documentation interactive sur `/docs`.
+- **Données :** SQLite et base seed de démonstration contenant les entreprises et les offres.
+- **Analyse de CV :** locale par défaut; Groq Cloud facultatif.
 
 ## Lancer en local (Windows PowerShell)
 
@@ -27,7 +27,7 @@ python -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Dans `.env`, remplacez `SECRET_KEY` par une longue valeur aléatoire. `GROQ_API_KEY` reste facultative; ajoutez-y votre clé Groq uniquement si vous activez l’analyse générative.
+Dans `.env`, définissez une valeur longue et aléatoire pour `SECRET_KEY`. `GROQ_API_KEY` est facultative.
 
 Terminal 1 — API :
 
@@ -41,44 +41,48 @@ Terminal 2 — interface :
 streamlit run frontend/app.py
 ```
 
-L’interface locale est disponible sur `http://localhost:8501` et la documentation de l’API sur `http://localhost:8000/docs`.
+L’interface est disponible sur `http://localhost:8501` et la documentation de l’API sur `http://localhost:8000/docs`.
 
-## Déploiement de démonstration
+## Déploiement gratuit
 
-Le déploiement utilise deux services gratuits : l’API FastAPI sur Render et l’interface Streamlit Community Cloud. Les deux plateformes se lient au dépôt GitHub.
+Le déploiement utilise **FastAPI Cloud Hobby** pour l’API et **Streamlit Community Cloud** pour l’interface. Les deux plateformes annoncent une offre gratuite; FastAPI Cloud indique qu’aucune carte bancaire n’est requise sur Hobby. Les offres, quotas et conditions peuvent évoluer.
 
-### 1. API FastAPI sur Render
+### 1. Déployer l’API FastAPI
 
-1. Créez un dépôt GitHub contenant ce projet et poussez la branche `main`.
-2. Dans Render, choisissez **New → Blueprint**, puis sélectionnez ce dépôt. Render lira `render.yaml` et construira le service `interngo-api`.
-3. Dans les variables d’environnement du service Render, ajoutez `GROQ_API_KEY` si vous voulez l’analyse IA générative. Ne mettez jamais cette clé dans GitHub.
-4. Après le déploiement, vérifiez `https://<adresse-api-render>/` et `https://<adresse-api-render>/docs`.
+1. Connectez-vous au [tableau de bord FastAPI Cloud](https://fastapicloud.com/).
+2. Créez une application depuis GitHub et sélectionnez `WISSALCHAKI/INTERNGO`, branche `main`, dossier racine du dépôt.
+3. Si GitHub demande d’installer l’application FastAPI Cloud, limitez son accès au dépôt `INTERNGO`.
+4. FastAPI Cloud utilise `pyproject.toml` pour trouver l’application `backend.main:app` et ses dépendances.
+5. Dans les variables de l’application, ajoutez `DATABASE_PATH=/tmp/interngo.db` et un `SECRET_KEY` long en activant l’option **Secret**.
+6. Ajoutez `GROQ_API_KEY` comme secret uniquement si vous souhaitez activer l’analyse générative.
+7. Attendez que le déploiement se termine, puis vérifiez l’adresse de l’API et son chemin `/docs`.
 
-### 2. Interface Streamlit Community Cloud
+### 2. Déployer l’interface Streamlit
 
-1. Connectez Streamlit Community Cloud à GitHub et choisissez ce dépôt, la branche `main` et `frontend/app.py` comme fichier principal.
-2. Dans les paramètres avancés / secrets de l’application, indiquez l’URL de l’API Render :
+1. Connectez-vous à [Streamlit Community Cloud](https://share.streamlit.io/) avec GitHub.
+2. Créez une application depuis `WISSALCHAKI/INTERNGO`, branche `main`, fichier `frontend/app.py`.
+3. Dans les secrets de l’application Streamlit, ajoutez l’adresse FastAPI obtenue à l’étape précédente :
 
 ```toml
-API_URL = "https://<adresse-api-render>"
+API_URL = "https://<adresse-de-ton-api>.fastapicloud.dev"
 ```
 
-3. Déployez l’application et vérifiez l’inscription, la recherche d’offres et le tableau de bord.
+4. Déployez l’application et vérifiez l’inscription, la recherche, le tableau de bord et l’analyse locale.
 
-### Limites du mode gratuit
+### Limites de démonstration
 
-Le service Render gratuit peut se mettre en veille après une période sans activité, donc le premier chargement peut être lent. Le fichier SQLite du service gratuit est éphémère : les comptes, favoris et candidatures de démonstration peuvent être réinitialisés au redémarrage ou au redéploiement. La base seed fournit les entreprises et les offres à chaque nouveau démarrage. Pour conserver les données durablement, il faudra migrer vers une base PostgreSQL hébergée.
+Les deux services gratuits peuvent mettre l’application en veille ou imposer des quotas. Le chemin SQLite configuré est temporaire : comptes, favoris et candidatures peuvent être réinitialisés lors d’un redémarrage ou d’un nouveau déploiement. Les entreprises et les offres de démonstration sont rechargées depuis la base seed. Pour une conservation durable, il faudra une base de données hébergée avec stockage persistant.
 
-## Variables de configuration
+## Configuration
 
-| Variable | Requise | Utilisation |
-|---|---:|---|
-| `SECRET_KEY` | Oui pour l’API | Signature des jetons d’authentification. Render la génère automatiquement via `render.yaml`. |
-| `DATABASE_PATH` | Non | Chemin SQLite; en local, la base du projet est utilisée par défaut. |
-| `API_URL` | Non en local | URL du backend lue par Streamlit; à définir dans les secrets Community Cloud. |
-| `GROQ_API_KEY` | Non | Active les analyses génératives Groq lorsque l’utilisateur coche l’option. |
-| `GROQ_MODEL` | Non | Modèle Groq; valeur par défaut `openai/gpt-oss-120b`. |
+| Variable | Service | Rôle |
+|---|---|---|
+| `SECRET_KEY` | FastAPI Cloud | Signature des jetons d’authentification; à enregistrer comme secret. |
+| `DATABASE_PATH` | FastAPI Cloud | Chemin de la base SQLite; utiliser `/tmp/interngo.db` en démonstration. |
+| `API_URL` | Streamlit Cloud | URL publique du backend FastAPI. |
+| `GROQ_API_KEY` | FastAPI Cloud, facultative | Active les conseils génératifs Groq. |
+| `GROQ_MODEL` | FastAPI Cloud, facultative | Modèle utilisé pour l’analyse générative. |
 
 ## Données et secrets
 
-La base personnelle locale, le fichier `.env`, les environnements virtuels et les fichiers temporaires sont exclus de Git. Seule la base seed nettoyée, qui ne contient pas les comptes, favoris ou candidatures locales, est destinée au dépôt. Les CV ne sont pas enregistrés par la plateforme; lorsqu’on choisit l’analyse Groq, leur texte est envoyé au fournisseur pour cette analyse.
+Le fichier `.env`, les bases personnelles, les comptes locaux, les environnements virtuels et les fichiers temporaires sont exclus de Git. Seule la base seed nettoyée, sans comptes, favoris ni candidatures personnelles, est publiée. Les CV ne sont pas conservés; si l’utilisateur active Groq, le texte du CV est transmis au fournisseur pour l’analyse.
