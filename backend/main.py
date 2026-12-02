@@ -53,20 +53,29 @@ def initialiser_base_de_donnees():
 
     db = SessionLocal()
     try:
-        if db.query(Entreprise).first() is not None:
-            return
         with sqlite3.connect(SEED_DB_PATH) as source:
             source.row_factory = sqlite3.Row
             for model in (Entreprise, Offre):
                 table = model.__tablename__
                 rows = [dict(row) for row in source.execute(f'SELECT * FROM "{table}"')]
                 allowed = {column.name for column in model.__table__.columns}
-                mappings = [
-                    {key: value for key, value in row.items() if key in allowed}
-                    for row in rows
-                ]
+                primary_key = next(iter(model.__table__.primary_key.columns)).name
+                primary_key_column = getattr(model, primary_key)
+                existing_ids = {
+                    value for (value,) in db.query(primary_key_column).all()
+                }
+                mappings = {}
+                for row in rows:
+                    mapping = {
+                        key: value for key, value in row.items() if key in allowed
+                    }
+                    identifier = mapping.get(primary_key)
+                    if identifier is not None and identifier not in existing_ids:
+                        # La seed contient des offer_id répétés; ne garder
+                        # qu'une entrée par clé et rendre le chargement relançable.
+                        mappings.setdefault(identifier, mapping)
                 if mappings:
-                    db.bulk_insert_mappings(model, mappings)
+                    db.bulk_insert_mappings(model, list(mappings.values()))
                     db.commit()
     except Exception:
         db.rollback()
